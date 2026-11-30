@@ -4,7 +4,7 @@ version: v1.1.0
 steps:
   # Step 1: Build application image
   - id: build
-    build: -t {{.Run.Registry}}/webapplication:{{.Run.ID}} -f WebApplication1/WebApplication1/Dockerfile .
+    build: -t {{.Run.Registry}}/webapplication:{{.Run.ID}} -f WebApplication1/Dockerfile .
 
   # Step 2: Run application container
   - id: smoke-test

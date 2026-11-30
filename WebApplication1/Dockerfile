@@ -5,9 +5,9 @@ WORKDIR /src
 
 COPY . .
 
-RUN dotnet restore WebApplication1/WebApplication1/WebApplication1.csproj
+RUN dotnet restore WebApplication1/WebApplication1.csproj
 
-RUN dotnet publish WebApplication1/WebApplication1/WebApplication1.csproj \
+RUN dotnet publish WebApplication1/WebApplication1.csproj \
     -c Release \
     -o /app/publish \
     --no-restore

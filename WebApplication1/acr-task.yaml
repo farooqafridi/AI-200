@@ -1,0 +1,18 @@
+﻿
+version: v1.1.0
+
+steps:
+  # Step 1: Build application image
+  - id: build
+    build: -t {{.Run.Registry}}/webapplication:{{.Run.ID}} -f WebApplication1/WebApplication1/Dockerfile .
+
+  # Step 2: Run application container
+  - id: smoke-test
+    cmd: {{.Run.Registry}}/webapplication:{{.Run.ID}}
+
+  # Step 3: Push image after successful smoke test
+  - id: push
+    push:
+      - {{.Run.Registry}}/webapplication:{{.Run.ID}}
+    when:
+      - smoke-test

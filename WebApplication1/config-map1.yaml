@@ -1,0 +1,11 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-settings
+data:
+  FEATURE_X_ENABLED: "true"
+  SERVICE_ENDPOINT: "https://api.example.com"
+  # File-like configuration can use multi-line values
+  app.config: |
+    log_level=info
+    timeout_seconds=30

@@ -1,0 +1,77 @@
+﻿
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: webapplication1
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: webapplication1
+
+  template:
+    metadata:
+      labels:
+        app: webapplication1
+
+    spec:
+      containers:
+      - name: webapplication1
+        image: webapplication1:v33
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+
+        # 1. Startup Probe
+        startupProbe:
+          httpGet:
+            path: /health/live
+            port: 8080
+          periodSeconds: 10
+          failureThreshold: 12
+
+        # 2. Liveness Probe
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: 8080
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+
+        # 3. Readiness Probe
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8080
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+
+        volumeMounts:
+        - name: app-storage
+          mountPath: /app/data
+
+        envFrom:
+        - configMapRef:
+            name: app-settings
+
+        env:
+        - name: MODEL_NAME
+          value: "gpt-4"
+
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: api-secrets
+              key: api-key
+
+      volumes:
+      - name: app-storage
+        persistentVolumeClaim:
+          claimName: my-pvc

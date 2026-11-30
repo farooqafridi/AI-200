@@ -1,0 +1,109 @@
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+
+builder.Services.AddControllers();
+// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddHttpClient("PaymentApi", client =>
+{
+    client.BaseAddress = new Uri("http://payment-api-service/");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
+
+builder.Services.AddHealthChecks();
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
+app.MapHealthChecks("/health/live");
+
+// Readiness endpoint
+app.MapHealthChecks("/health/ready");
+
+app.MapGet("/health", async (HealthCheckService healthCheckService) =>
+{
+    var result = await healthCheckService.CheckHealthAsync();
+
+    return result.Status == HealthStatus.Healthy
+        ? Results.Ok(result.Status.ToString())
+        : Results.StatusCode(503);
+})
+.WithName("HealthCheck");
+//.WithOpenApi();
+
+app.MapGet("/config-test", (IConfiguration configuration) =>
+{
+    var modelName = configuration["MODEL_NAME"];
+    var apiKey = configuration["API_KEY"];
+
+    return Results.Ok(new
+    {
+        ModelName = modelName,
+        ApiKeyConfigured = !string.IsNullOrEmpty(apiKey)
+    });
+});
+
+app.MapGet("/test-payment-call", async (IHttpClientFactory factory) =>
+{
+    var client = factory.CreateClient("PaymentApi");
+
+    var response = await client.GetAsync("api/payments/test");
+
+    var result = await response.Content.ReadAsStringAsync();
+
+    return Results.Content(
+        result,
+        "application/json",
+        statusCode: (int)response.StatusCode
+    );
+});
+
+app.MapGet("/configmap-test", (IConfiguration configuration) =>
+{
+    var featureEnabled = configuration["FEATURE_X_ENABLED"];
+    var serviceEndpoint = configuration["SERVICE_ENDPOINT"];
+    var appConfig = configuration["app.config"];
+
+    var settings = appConfig?
+        .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        .Select(line => line.Split('=', 2))
+        .Where(parts => parts.Length == 2)
+        .ToDictionary(
+            parts => parts[0].Trim(),
+            parts => parts[1].Trim());
+
+    var logLevel = settings?["log_level"];
+    var timeout = settings?["timeout_seconds"];
+
+    return Results.Ok(new
+    {
+        FeatureXEnabled = featureEnabled,
+        ServiceEndpoint = serviceEndpoint,
+        AppConfig = appConfig,
+        LogLevel = logLevel,
+        TimeoutSeconds = timeout
+    });
+});
+
+//app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="paymentapi/payment-api.csproj" />
+  <Project Path="WebApplication1/WebApplication1.csproj" />
+</Solution>

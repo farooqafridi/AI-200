@@ -1,0 +1,92 @@
+﻿
+name: Build and Deploy WebApplication1 to AKS
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ACR_NAME: farooqaksacr2026
+  ACR_LOGIN_SERVER: farooqaksacr2026.azurecr.io
+  AKS_RESOURCE_GROUP: rg-aks-learning
+  AKS_CLUSTER_NAME: aks-learning
+  IMAGE_NAME: webapplication1
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Checkout GitHub repository
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      # 2. Install .NET SDK
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # 3. Restore packages
+      - name: Restore
+        run: dotnet restore
+
+      # 4. Build application
+      - name: Build
+        run: dotnet build --configuration Release --no-restore
+
+      # 5. Publish application
+      - name: Publish
+        run: dotnet publish -c Release --no-build -o publish
+
+      # 6. Authenticate to Azure using GitHub OIDC
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # 7. Login to Azure Container Registry
+      - name: Login to ACR
+        run: az acr login --name $ACR_NAME
+
+      # 8. Generate image tag from Git commit
+      - name: Set image tag
+        run: echo "IMAGE_TAG=${GITHUB_SHA}" >> $GITHUB_ENV
+
+      # 9. Build Docker image from published files
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG \
+            .
+
+      # 10. Push Docker image to ACR
+      - name: Push Docker image
+        run: |
+          docker push $ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+
+      # 11. Connect to AKS
+      - name: Get AKS credentials
+        run: |
+          az aks get-credentials \
+            --resource-group $AKS_RESOURCE_GROUP \
+            --name $AKS_CLUSTER_NAME
+
+      # 12. Deploy new image to AKS
+      - name: Deploy to AKS
+        run: |
+          kubectl set image deployment/webapplication1 \
+            webapplication1=$ACR_LOGIN_SERVER/$IMAGE_NAME:$IMAGE_TAG
+
+      # 13. Verify deployment
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/webapplication1 --timeout=180s

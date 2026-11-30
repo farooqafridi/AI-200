@@ -8,7 +8,7 @@ namespace WebApplication1.Controllers
     {
         private static readonly string[] Summaries =
         [
-            "Freezing1aaaaaa", "Bracingaaaaaaaaaaa", "Chillyaaaaaaaa", "Coolaaaaaaaaaa", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
+            "Freezing1aaaaaa", "Bracingaaaafffffffffaaaaaaa", "Chillyaaaaaaaa", "Coolaaaaaaaaaa", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
         ];
 
         [HttpGet(Name = "GetWeatherForecast")]

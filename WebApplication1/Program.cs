@@ -1,8 +1,23 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using WebApplication1.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource =>
+        resource.AddService(serviceName: "WebApplication1"))
+
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddOtlpExporter(options =>
+        {
+            options.Endpoint = new Uri("http://localhost:4318/v1/traces");
+            options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
+        }));
 
 // Add services to the container.
 int a = 1223423410;
@@ -90,32 +105,32 @@ app.MapGet("/test-payment-call", async (IHttpClientFactory factory) =>
     );
 });
 
-app.MapGet("/configmap-test", (IConfiguration configuration) =>
-{
-    var featureEnabled = configuration["FEATURE_X_ENABLED"];
-    var serviceEndpoint = configuration["SERVICE_ENDPOINT"];
-    var appConfig = configuration["app.config"];
-
-    var settings = appConfig?
-        .Split('\n', StringSplitOptions.RemoveEmptyEntries)
-        .Select(line => line.Split('=', 2))
-        .Where(parts => parts.Length == 2)
-        .ToDictionary(
-            parts => parts[0].Trim(),
-            parts => parts[1].Trim());
-
-    var logLevel = settings?["log_level"];
-    var timeout = settings?["timeout_seconds"];
-
-    return Results.Ok(new
+    app.MapGet("/configmap-test", (IConfiguration configuration) =>
     {
-        FeatureXEnabled = featureEnabled,
-        ServiceEndpoint = serviceEndpoint,
-        AppConfig = appConfig,
-        LogLevel = logLevel,
-        TimeoutSeconds = timeout
+        var featureEnabled = configuration["FEATURE_X_ENABLED"];
+        var serviceEndpoint = configuration["SERVICE_ENDPOINT"];
+        var appConfig = configuration["app.config"];
+
+        var settings = appConfig?
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Split('=', 2))
+            .Where(parts => parts.Length == 2)
+            .ToDictionary(
+                parts => parts[0].Trim(),
+                parts => parts[1].Trim());
+
+        var logLevel = settings?["log_level"];
+        var timeout = settings?["timeout_seconds"];
+
+        return Results.Ok(new
+        {
+            FeatureXEnabled = featureEnabled,
+            ServiceEndpoint = serviceEndpoint,
+            AppConfig = appConfig,
+            LogLevel = logLevel,
+            TimeoutSeconds = timeout
+        });
     });
-});
 
 //app.UseHttpsRedirection();
 

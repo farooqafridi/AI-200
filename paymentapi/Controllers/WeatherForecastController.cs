@@ -22,5 +22,19 @@ namespace paymentapi.Controllers
             })
             .ToArray();
         }
+
+        [HttpGet("payments")]
+        public IActionResult GetPayment()
+        {
+            return Ok(new
+            {
+                PaymentId = "PAY-10001",
+                OrderId = 1001,
+                Amount = 5000,
+                Currency = "PKR",
+                Status = "Successful",
+                TransactionReference = "TXN-987654"
+            });
+        }
     }
 }

@@ -19,6 +19,16 @@ builder.Services.AddOpenTelemetry()
             options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
         }));
 
+
+builder.Services.AddHttpClient("MyExternalApi", (serviceProvider, client) =>
+{
+    var config = serviceProvider.GetRequiredService<IConfiguration>();
+
+    var apiUrl = config["ExternalApis:PaymentApi:BaseUrl"];
+
+    client.BaseAddress = new Uri(apiUrl!);
+});
+
 // Add services to the container.
 int a = 1223423410;
 builder.Services.AddControllers();

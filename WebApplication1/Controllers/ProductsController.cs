@@ -12,10 +12,14 @@ namespace WebApplication1.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly HttpClient _client;
 
-        public ProductsController(AppDbContext context)
+        public ProductsController(AppDbContext context, IHttpClientFactory factory)
         {
             _context = context;
+
+            _client = factory.CreateClient("MyExternalApi");
+
         }
 
         [HttpGet]
@@ -31,6 +35,19 @@ namespace WebApplication1.Controllers
             await _context.SaveChangesAsync();
 
             return Ok(product);
+        }
+
+        [HttpGet("DoPayment")]
+        public async Task<IActionResult> DoPayment()
+        {
+
+            var response = await _client.GetAsync("WeatherForecast/payments");
+
+            response.EnsureSuccessStatusCode();
+
+            var result = await response.Content.ReadFromJsonAsync<object>();
+
+            return Ok(result);
         }
     }
 }

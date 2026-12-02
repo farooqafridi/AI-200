@@ -2,7 +2,9 @@
 name: Build and Push to ACR
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -38,4 +40,3 @@ jobs:
       - name: Display image
         run: |
           echo "$ACR_NAME.azurecr.io/$IMAGE_NAME:${{ github.run_number }}"
-

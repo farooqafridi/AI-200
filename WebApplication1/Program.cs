@@ -92,11 +92,13 @@ app.MapGet("/config-test", (IConfiguration configuration) =>
 {
     var modelName = configuration["MODEL_NAME"];
     var apiKey = configuration["API_KEY"];
+    var keyVault = configuration["APIKEY"];
 
     return Results.Ok(new
     {
         ModelName = modelName,
-        ApiKeyConfigured = !string.IsNullOrEmpty(apiKey)
+        ApiKeyConfigured = !string.IsNullOrEmpty(apiKey),
+        keyVault = keyVault
     });
 });
 

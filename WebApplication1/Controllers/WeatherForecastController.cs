@@ -22,7 +22,7 @@ namespace WebApplication1.Controllers
             //})
             //.ToArray();
 
-            return "V2";
+            return "V3";
         }
     }
 }

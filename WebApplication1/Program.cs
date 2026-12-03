@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using WebApplication1.Data;
@@ -7,17 +9,32 @@ using WebApplication1.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenTelemetry()
-    .ConfigureResource(resource =>
-        resource.AddService(serviceName: "WebApplication1"))
+.ConfigureResource(resource =>
+    resource.AddService(serviceName: "WebApplication1"))
 
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddOtlpExporter(options =>
+    .WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation();
+        tracing.AddHttpClientInstrumentation();
+        tracing.AddOtlpExporter(options =>
         {
             options.Endpoint = new Uri("http://localhost:4318/v1/traces");
             options.Protocol = OpenTelemetry.Exporter.OtlpExportProtocol.HttpProtobuf;
-        }));
+        });
+    })
+     .WithMetrics(metrics =>
+     {
+         metrics.AddAspNetCoreInstrumentation();
+         metrics.AddHttpClientInstrumentation();
+
+         metrics.AddOtlpExporter(options =>
+         {
+             options.Endpoint =
+                 new Uri("http://localhost:4318");
+
+             options.Protocol = OtlpExportProtocol.HttpProtobuf;
+         });
+     });
 
 
 builder.Services.AddHttpClient("MyExternalApi", (serviceProvider, client) =>
